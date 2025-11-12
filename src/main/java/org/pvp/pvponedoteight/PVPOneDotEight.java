@@ -65,14 +65,14 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(this, this);
 
         if (Utils.checkGreater("1.21.1", Bukkit.getServer().getBukkitVersion()) == -1) {
-            getLogger().severe(" You are using a Minecraft Server version with possible data loss and known exploits, get informed and evaluate updating to 1.21.1");
+            getLogger().severe(" You are using a Minecraft Server version with possible data loss and known exploits, get informed and evaluate updating to at least 1.21.1");
         }
 
         String version = Bukkit.getServer().getName().toUpperCase();
 
         mybukkit.UpdateChecker(true);
 
-        mybukkit.runTaskTimer(null, null, null, () -> ShowPlayerInArena(), 0, 40);
+        mybukkit.runTaskTimer(null, null, null, () -> ShowPlayerInArena(), 20, 40);
 
         startMetrics();
 
