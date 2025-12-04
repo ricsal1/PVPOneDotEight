@@ -52,6 +52,7 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
     private boolean autoSetShield;
     private boolean controlEntitiesInArena;
     private boolean protectArena;
+
     private String workingWorld;
     private LinkedList<ArenaConfig> myArenas = new LinkedList();
     private Hashtable<UUID, MyPlayer> playersHash = new Hashtable();
@@ -396,7 +397,7 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
                     }
                 }
 
-                applyLegacyKB((Player) event.getEntity(), attacker);
+                if (!myPlayer.isNewPVPArena()) applyLegacyKB((Player) event.getEntity(), attacker);
             }
         }
     }
@@ -522,14 +523,14 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
         ArenaConfig arena = isInArena(player.getLocation());
 
         if (arena == null && myPlayer.isInPVPArena()) {
-          //  player.sendMessage("Exiting Arena!");
+            //  player.sendMessage("Exiting Arena!");
             myPlayer.UpdateArena(null);
             resetPlayer(player);
         } else {
             boolean newArena = myPlayer.UpdateArena(arena);
 
             if (newArena) {
-              //  player.sendMessage("In Arena with oldPVP: " + (!arena.isNewPvpMode() ? ChatColor.GREEN : ChatColor.RED) + !arena.isNewPvpMode());
+                //  player.sendMessage("In Arena with oldPVP: " + (!arena.isNewPvpMode() ? ChatColor.GREEN : ChatColor.RED) + !arena.isNewPvpMode());
                 preparePlayer(player, arena.isNewPvpMode());
             }
         }
@@ -911,13 +912,6 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
         double VERTICAL_KB = 0.38; // impulso vertical típico 1.8.
         double DAMPING = 0.6;    // reduce old velocity
 
-
-// //        Direção horizontal do atacante -> vítima
-//        Vector direction = victim.getLocation().toVector()
-//                .subtract(attacker.getLocation().toVector())
-//                .setY(0) // só horizontal
-//                .normalize();
-
         Vector direction = victim.getLocation().getDirection().normalize();
         // Reset horizontal velocity
         direction = direction.setX(direction.getX() * DAMPING);
@@ -941,8 +935,6 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
         double resistance = (double) 1.0F - victim.getAttribute(Attribute.GENERIC_KNOCKBACK_RESISTANCE).getValue();
         kb.multiply(new Vector(resistance, 1.0F, resistance));
 
-        //System.out.println(" x " + kb.getX() + "   z " + kb.getZ());
-
         // Aplica ao jogador
         victim.setVelocity(kb);
 
@@ -950,7 +942,6 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
 
         mybukkit.runTaskLater(victim, null, null, () -> playerKnockback1dot8.remove(victim.getUniqueId()), 2l);
     }
-
 
 
     public Hashtable<UUID, MyPlayer> getPlayersHash() {
@@ -966,7 +957,7 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
             if (myPlayer == null) continue;
 
             if (myPlayer.isInPVPArena())
-                mybukkit.sendActionBar(player, ChatColor.GREEN +"In pvpArena");
+                mybukkit.sendActionBar(player, ChatColor.GREEN + "In pvpArena");
         }
     }
 
