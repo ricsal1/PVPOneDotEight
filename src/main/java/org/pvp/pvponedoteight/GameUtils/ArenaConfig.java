@@ -5,10 +5,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.ArmorStand;
-import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.pvp.pvponedoteight.PVPOneDotEight;
 
@@ -23,9 +20,17 @@ public class ArenaConfig {
 
     private int x1, y1, z1, largx, largz;
     private String world;
-    private boolean pvpOldMode = true;
     private ArmorStand armor;
-    private PVPOneDotEight myPvp;
+
+    public int pvpMode = -1;
+    public PVPOneDotEight myPvp;
+    public boolean autoSetShield;
+    public boolean noCooldown;
+    public boolean controlEntitiesInArena;
+    public boolean protectArena;
+    public boolean normalizeHackedItems;
+    public boolean specialEffects;
+    public boolean fastRespawn;
 
     private Location baseLocation, location2, location3, location4;
 
@@ -152,7 +157,7 @@ public class ArenaConfig {
 
 
     public void terminateArena() {
-        myPvp.mybukkit.showArenaLabel(armor,new Location(Bukkit.getWorld(world), Math.abs((x1 + largx / 2)), y1, z1),"", false, true);
+        myPvp.mybukkit.showArenaLabel(armor, new Location(Bukkit.getWorld(world), Math.abs((x1 + largx / 2)), y1, z1), "", false, true);
     }
 
 
@@ -170,7 +175,7 @@ public class ArenaConfig {
         editing = true;
         drawLimits(player, false);
 
-        myPvp.mybukkit.showArenaLabel(armor,new Location(Bukkit.getWorld(world), Math.abs((x1 + largx / 2)), y1, z1),"Editing Arena", false, false);
+        myPvp.mybukkit.showArenaLabel(armor, new Location(Bukkit.getWorld(world), Math.abs((x1 + largx / 2)), y1, z1), "Editing Arena", false, false);
     }
 
 
@@ -180,9 +185,9 @@ public class ArenaConfig {
             drawLimits(player, true);
 
             if (delete) {
-                myPvp.mybukkit.showArenaLabel(armor,new Location(Bukkit.getWorld(world), Math.abs((x1 + largx / 2)), y1, z1),"", false, false);
+                myPvp.mybukkit.showArenaLabel(armor, new Location(Bukkit.getWorld(world), Math.abs((x1 + largx / 2)), y1, z1), "", false, false);
             } else {
-                myPvp.mybukkit.showArenaLabel(armor,new Location(Bukkit.getWorld(world), Math.abs((x1 + largx / 2)), y1, z1),ChatColor.BLACK + "Arena for oldPVP: " + (pvpOldMode ? ChatColor.GREEN : ChatColor.RED) + pvpOldMode, true, false);
+                myPvp.mybukkit.showArenaLabel(armor, new Location(Bukkit.getWorld(world), Math.abs((x1 + largx / 2)), y1, z1), ChatColor.BLACK + "Arena for oldPVP: " + ((pvpMode == 0) ? ChatColor.GREEN : ChatColor.RED) + (pvpMode == 0), true, false);
             }
         }
     }
@@ -193,8 +198,16 @@ public class ArenaConfig {
     }
 
 
+    public Boolean isOldPvpMode() {
+        return (pvpMode == 0);
+    }
+
     public Boolean isNewPvpMode() {
-        return !pvpOldMode;
+        return (pvpMode == 1);
+    }
+
+    public Boolean isCostumePvpMode() {
+        return (pvpMode > 1);
     }
 
 
@@ -227,6 +240,11 @@ public class ArenaConfig {
         return false;
     }
 
+    
+    public Location getWord() {
+        return iniLocal;
+    }
+
 
     public String[] getDimensions() {
         String[] array = new String[7];
@@ -237,7 +255,14 @@ public class ArenaConfig {
         array[3] = "" + largx;
         array[4] = "" + largz;
         array[5] = world;
-        array[6] = "" + pvpOldMode;
+        array[6] = "" + pvpMode;
+
+        array[7] = "" + specialEffects;
+        array[8] = "" + normalizeHackedItems;
+        array[9] = "" + noCooldown;
+        array[10] = "" + autoSetShield;
+        array[11] = "" + controlEntitiesInArena;
+        array[12] = "" + protectArena;
 
         return array;
     }
@@ -251,7 +276,25 @@ public class ArenaConfig {
         largx = Integer.parseInt(array[3]);
         largz = Integer.parseInt(array[4]);
         world = array[5];
-        pvpOldMode = Boolean.parseBoolean(array[6]);
+
+        try {
+            boolean tmp = Boolean.parseBoolean(array[6]);
+
+            if (tmp) pvpMode = 0;
+            else pvpMode = 1;
+        } catch (Exception e) {
+            pvpMode = Integer.parseInt(array[6]);
+        }
+
+        try {
+            specialEffects = Boolean.parseBoolean(array[7]);
+            normalizeHackedItems = Boolean.parseBoolean(array[8]);
+            noCooldown = Boolean.parseBoolean(array[9]);
+            autoSetShield = Boolean.parseBoolean(array[10]);
+            controlEntitiesInArena = Boolean.parseBoolean(array[11]);
+            protectArena = Boolean.parseBoolean(array[12]);
+        } catch (Exception e) {
+        }
 
         baseLocation = new Location(Bukkit.getWorld(world), x1, y1, z1);
         location2 = new Location(Bukkit.getWorld(world), (x1 + largx), y1, z1);
@@ -263,7 +306,7 @@ public class ArenaConfig {
         editing = false;
         visible = false;
 
-        myPvp.mybukkit.showArenaLabel(armor,new Location(Bukkit.getWorld(world), Math.abs((x1 + largx / 2)), y1, z1),ChatColor.BLACK + "Arena with oldPVP: " + (pvpOldMode ? ChatColor.GREEN : ChatColor.RED) + pvpOldMode, true, false);
+        myPvp.mybukkit.showArenaLabel(armor, new Location(Bukkit.getWorld(world), Math.abs((x1 + largx / 2)), y1, z1), ChatColor.BLACK + "Arena with PVPMode: " + (pvpMode == 0 ? ChatColor.GREEN : ChatColor.RED) + (pvpMode == 0), true, false);
     }
 
 
@@ -278,7 +321,9 @@ public class ArenaConfig {
 
         if (!hideArena) {
             if (counter - lastClick < 250000000) {
-                pvpOldMode = !pvpOldMode;
+                pvpMode = pvpMode++;
+
+                //se maior que numero maximo configurado, volta a 0
             }
             lastClick = counter;
         }
@@ -320,14 +365,14 @@ public class ArenaConfig {
                 if (x == 0 && z == 0 || x == 0 && z == zLimit || z == 0 && x == xLimit || x == xLimit && z == zLimit) {
 
                     if (hideArena) player.sendBlockChange(loc, loc.getBlock().getBlockData());
-                    else if (!hideArena && !pvpOldMode)
+                    else if (!hideArena && !(pvpMode == 0))
                         player.sendBlockChange(loc, Material.SHROOMLIGHT.createBlockData());
                     else player.sendBlockChange(loc, Material.SEA_LANTERN.createBlockData());
 
                 } else if (x == 0 || x == xLimit || z == 0 || z == zLimit) {
 
                     if (hideArena) player.sendBlockChange(loc, loc.getBlock().getBlockData());
-                    else if (!hideArena && !pvpOldMode)
+                    else if (!hideArena && !(pvpMode == 0))
                         player.sendBlockChange(loc, Material.NETHERITE_BLOCK.createBlockData());
                     else player.sendBlockChange(loc, Material.IRON_BLOCK.createBlockData());
 
@@ -338,8 +383,6 @@ public class ArenaConfig {
         }
         // player.sendMessage("time " + (System.nanoTime() - counter) + "ns for " + (xLimit * zLimit) + " blocks");
     }
-
-
 
 
 }

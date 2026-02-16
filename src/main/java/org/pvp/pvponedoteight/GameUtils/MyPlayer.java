@@ -37,6 +37,10 @@ public class MyPlayer {
         return isInArena;
     }
 
+    public ArenaConfig getPVPArena() {
+        return myArena;
+    }
+
     public boolean isNewPVPArena() {
         return isNewPVPModeArena;
     }

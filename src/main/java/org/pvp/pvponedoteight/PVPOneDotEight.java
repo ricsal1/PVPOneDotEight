@@ -45,15 +45,14 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
     public MyBukkit mybukkit;
     private int maxCPS;
     private boolean checkOnlineUpdate;
-    private boolean specialEffects;
-    private boolean noCooldown;
-    private boolean fastRespawn;
-    private boolean normalizeHackedItems;
-    private boolean autoSetShield;
-    private boolean controlEntitiesInArena;
-    private boolean protectArena;
+//    private boolean specialEffects;
+//    private boolean noCooldown;
+//    private boolean fastRespawn;
+//    private boolean normalizeHackedItems;
+//    private boolean autoSetShield;
+//    private boolean controlEntitiesInArena;
+//    private boolean protectArena;
 
-    private String workingWorld;
     private LinkedList<ArenaConfig> myArenas = new LinkedList();
     private Hashtable<UUID, MyPlayer> playersHash = new Hashtable();
     private Hashtable<UUID, String> playerKnockback1dot8 = new Hashtable();
@@ -108,17 +107,16 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
         setupConfig();
 
         try {
-            workingWorld = config.getString("workingWorld", "");
             checkOnlineUpdate = config.getBoolean("checkUpdate", true);
-            specialEffects = config.getBoolean("specialEffects", false);
-            normalizeHackedItems = config.getBoolean("normalizeHackedItems", false);
-            noCooldown = config.getBoolean("noCooldown", true);
-            autoSetShield = config.getBoolean("autoSetShield", true);
-            controlEntitiesInArena = config.getBoolean("controlEntitiesInArena", false);
-            protectArena = config.getBoolean("protectArena", false);
+//            specialEffects = config.getBoolean("specialEffects", false);
+//            normalizeHackedItems = config.getBoolean("normalizeHackedItems", false);
+//            noCooldown = config.getBoolean("noCooldown", true);
+//            autoSetShield = config.getBoolean("autoSetShield", true);
+//            controlEntitiesInArena = config.getBoolean("controlEntitiesInArena", false);
+//            protectArena = config.getBoolean("protectArena", false);
 
             maxCPS = config.getInt("maxCPS", 16);
-            fastRespawn = config.getBoolean("fastRespawn", false);
+ //           fastRespawn = config.getBoolean("fastRespawn", false);
         } catch (Exception e) {
             maxCPS = 16;
         }
@@ -137,8 +135,19 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
                 array[2] = config.getString("Arenas.Arena" + k + ".c");
                 array[3] = config.getString("Arenas.Arena" + k + ".d");
                 array[4] = config.getString("Arenas.Arena" + k + ".e");
-                array[5] = config.getString("Arenas.Arena" + k + ".f");
-                array[6] = config.getString("Arenas.Arena" + k + ".g");
+                array[5] = config.getString("Arenas.Arena" + k + ".f"); //world
+                array[6] = config.getString("Arenas.Arena" + k + ".g"); //arena type
+
+                try {
+                    array[7] = config.getString("Arenas.Arena" + k + ".h"); //specialEffects
+                    array[8] = config.getString("Arenas.Arena" + k + ".i"); //normalizeHackedItems
+                    array[9] = config.getString("Arenas.Arena" + k + ".j"); //noCooldown
+                    array[10] = config.getString("Arenas.Arena" + k + ".k"); //autoSetShield
+                    array[11] = config.getString("Arenas.Arena" + k + ".l"); //controlEntitiesInArena
+                    array[12] = config.getString("Arenas.Arena" + k + ".m"); //protectArena
+                } catch (Exception e1) {
+                    System.out.println("Arenas. old format?  " + e1.getMessage());
+                }
 
                 arena = new ArenaConfig(this);
                 arena.setDimensions(array);
@@ -180,21 +189,6 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
                 return "false";
             }));
 
-            metrics.addCustomChart(new Metrics.SimplePie("no_cooldown", () -> {
-                if (noCooldown) return "true";
-                return "false";
-            }));
-
-            metrics.addCustomChart(new Metrics.SimplePie("special_effects", () -> {
-                if (specialEffects) return "true";
-                return "false";
-            }));
-
-            metrics.addCustomChart(new Metrics.SimplePie("normalize_Hacked_Items", () -> {
-                if (normalizeHackedItems) return "true";
-                return "false";
-            }));
-
         } catch (Exception e) {
             getLogger().info(ChatColor.RED + " Failed to register into Bstats");
         }
@@ -203,60 +197,51 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onPlayerJoin(PlayerJoinEvent event) {
+
+        if (myArenas.size() == 0) return;
+
         Player player = event.getPlayer();
-        boolean newPVP = false;
+        ArenaConfig arena;
 
-        if (myArenas.size() == 0) {
-            String world = player.getWorld().getName();
-            if (!workingWorld.equals("") && !world.equals(workingWorld)) return;
-        } else {
-            MyPlayer myPlayer = playersHash.get(player.getUniqueId());
+        if (!isInArenaWorld(player.getLocation())) return;
 
-            if (myPlayer == null) {
-                myPlayer = new MyPlayer();
-                playersHash.put(player.getUniqueId(), myPlayer);
-            }
+        MyPlayer myPlayer = playersHash.get(player.getUniqueId());
 
-            ArenaConfig arena = isInArena(player.getLocation());
-
-            if (arena == null) {
-                return;
-            } else {
-                myPlayer.UpdateArena(arena);
-                newPVP = arena.isNewPvpMode();
-            }
+        if (myPlayer == null) {
+            myPlayer = new MyPlayer();
+            playersHash.put(player.getUniqueId(), myPlayer);
         }
 
-        preparePlayer(player, newPVP);
+        arena = isInArena(player.getLocation());
+
+        if (arena == null) {
+            return;
+        } else {
+            myPlayer.UpdateArena(arena);
+        }
+
+        preparePlayer(player, arena);
+
     }
 
 
     @EventHandler(ignoreCancelled = true)
     public void onPlayerChangedWorldEvent(PlayerChangedWorldEvent event) {
+
+        if (myArenas.size() == 0) return;
+
         Player player = event.getPlayer();
 
-        //exiting world
-        if (myArenas.size() == 0) {
-            String world = player.getWorld().getName();
+        MyPlayer myPlayer = playersHash.get(player.getUniqueId());
 
-            if (!workingWorld.equals("") && !world.equals(workingWorld)) {
-                resetPlayer(player);
+        ArenaConfig arena = isInArena(player.getLocation());
 
-            } else if (!workingWorld.equals("") && world.equals(workingWorld)) { //entering world
-                preparePlayer(player, false);
-            }
+        if (arena == null) {
+            myPlayer.UpdateArena(null);
+            resetPlayer(player);
         } else {
-            MyPlayer myPlayer = playersHash.get(player.getUniqueId());
-
-            ArenaConfig arena = isInArena(player.getLocation());
-
-            if (arena == null) {
-                myPlayer.UpdateArena(null);
-                resetPlayer(player);
-            } else {
-                myPlayer.UpdateArena(arena);
-                preparePlayer(player, arena.isNewPvpMode());
-            }
+            myPlayer.UpdateArena(arena);
+            preparePlayer(player, arena);
         }
         //else doesnt do anything, like before
     }
@@ -271,20 +256,22 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onEntityPlaceEvent(@NotNull EntityPlaceEvent event) {
+
+        if (myArenas.size() == 0) return;
+
         Location location = event.getBlock().getLocation();
+
+        if (!isInArenaWorld(location)) return;
+
         String myWorld = location.getWorld().getName();
 
-        if (myArenas.size() == 0) {
-            if (!workingWorld.equals("") && !myWorld.equals(workingWorld)) return;
-        } else {
-            MyPlayer myPlayer = playersHash.get(event.getPlayer().getUniqueId());
+        MyPlayer myPlayer = playersHash.get(event.getPlayer().getUniqueId());
 
-            if (myPlayer == null) return;
+        if (myPlayer == null) return;
 
-            //only for 1.8
-            if (!myPlayer.isInPVPArena() || myPlayer.isNewPVPArena()) {
-                return;
-            }
+        //only for 1.8
+        if (!myPlayer.isInPVPArena() || myPlayer.isNewPVPArena()) {
+            return;
         }
 
         if (event.getEntityType() == EntityType.END_CRYSTAL && !(myWorld.endsWith("_nether") || myWorld.endsWith("_end"))) {
@@ -295,74 +282,66 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onSelect(PlayerItemHeldEvent event) {
+
+        if (myArenas.size() == 0) return;
+
         Player player = event.getPlayer();
 
-        if (myArenas.size() == 0) {
-            String world = player.getWorld().getName();
-            if (!workingWorld.equals("") && !world.equals(workingWorld)) return;
-        } else {
-            MyPlayer myPlayer = playersHash.get(player.getUniqueId());
+        if (!isInArenaWorld(player.getLocation())) return;
 
-            if (myPlayer == null) return;
+        MyPlayer myPlayer = playersHash.get(player.getUniqueId());
 
-            //for 1.8 only
-            if (!myPlayer.isInPVPArena() || myPlayer.isNewPVPArena()) {
-                return;
-            }
+        if (myPlayer == null) return;
+
+        //for 1.8 only
+        if (!myPlayer.isInPVPArena() || myPlayer.isNewPVPArena()) {
+            return;
         }
+
         //with delay checks current selected item...
-        mybukkit.runTaskLater(player, null, null, () -> {
-                    filterPlayerInventory(player);
-                    //potions
-                }
-                , 5);
+        mybukkit.runTaskLater(player, null, null, () -> filterPlayerInventory(player), 5);
     }
 
 
     @EventHandler(ignoreCancelled = true)
     public void onInventoryClick(InventoryClickEvent e) {
+
+        if (myArenas.size() == 0) return;
+
         Player player = (Player) e.getWhoClicked();
 
-        if (myArenas.size() == 0) {
-            String world = player.getWorld().getName();
-            if (!workingWorld.equals("") && !world.equals(workingWorld)) return;
-        } else {
-            MyPlayer myPlayer = playersHash.get(player.getUniqueId());
+        if (!isInArenaWorld(player.getLocation())) return;
 
-            if (myPlayer == null) return;
+        MyPlayer myPlayer = playersHash.get(player.getUniqueId());
 
-            if (!myPlayer.isInPVPArena() || myPlayer.isNewPVPArena()) {
-                return;
-            }
+        if (myPlayer == null) return;
+
+        if (!myPlayer.isInPVPArena() || myPlayer.isNewPVPArena()) {
+            return;
         }
 
-        mybukkit.runTaskLater(player, null, null, () -> {
-                    filterPlayerInventory(player);
-                }
-                , 5);
+        mybukkit.runTaskLater(player, null, null, () -> filterPlayerInventory(player), 5);
     }
 
 
     @EventHandler(ignoreCancelled = true)
     public void onEntityHit(EntityDamageByEntityEvent event) {
 
+        if (myArenas.size() == 0) return;
+
         if (event.getDamager() instanceof Player) {
             Player attacker = (Player) event.getDamager();
             MyPlayer myPlayer = null;
 
-            if (myArenas.size() == 0) {
-                String world = attacker.getWorld().getName();
-                if (!workingWorld.equals("") && !world.equals(workingWorld)) return;
+            if (!isInArenaWorld(attacker.getLocation())) return;
 
-            } else {
-                myPlayer = playersHash.get(attacker.getUniqueId());
+            myPlayer = playersHash.get(attacker.getUniqueId());
 
-                if (myPlayer == null) return;
+            if (myPlayer == null) return;
 
-                //because of cooldown on 1.8
-                if (myPlayer.isInPVPArena() && myPlayer.isNewPVPArena()) {
-                    return;
-                }
+            //because of cooldown on 1.8
+            if (myPlayer.isInPVPArena() && myPlayer.isNewPVPArena()) {
+                return;
             }
 
             if (myPlayer == null) return;
@@ -380,16 +359,14 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
                     return;
                 }
 
-                if (myArenas.size() > 0) {
-                    MyPlayer myPlayer2 = playersHash.get(event.getEntity().getUniqueId());
+                MyPlayer myPlayer2 = playersHash.get(event.getEntity().getUniqueId());
 
-                    if (!myPlayer2.isPlayingPVP()) {
-                        event.setCancelled(true);
-                        return;
-                    }
+                if (!myPlayer2.isPlayingPVP()) {
+                    event.setCancelled(true);
+                    return;
                 }
 
-                if (noCooldown) {
+                if (myPlayer.getPVPArena().noCooldown) {
                     float cooldown = attacker.getAttackCooldown();
 
                     if (cooldown < 1.0) {
@@ -405,65 +382,64 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onPlayerDeath(PlayerDeathEvent event) {
+
+        if (myArenas.size() == 0) return;
+
         Entity myEntity = event.getEntity();
         if (!(myEntity instanceof Player)) return;
 
         Player victim = (Player) myEntity;
 
-        if (myArenas.size() == 0) {
-            String world = victim.getWorld().getName();
-            if (!workingWorld.equals("") && !world.equals(workingWorld)) return;
-        } else {
-            MyPlayer myPlayer = playersHash.get(victim.getUniqueId());
+        if (!isInArenaWorld(victim.getLocation())) return;
 
-            if (myPlayer == null) return;
+        MyPlayer myPlayer = playersHash.get(victim.getUniqueId());
 
-            if (!myPlayer.isInPVPArena()) {
+        if (myPlayer == null) return;
+
+        if (!myPlayer.isInPVPArena()) {
+            return;
+        }
+
+        myPlayer.setDeaths();
+
+        Entity killer = victim.getKiller();
+
+        if (killer instanceof Player) {
+            MyPlayer myPlayer2 = playersHash.get(killer.getUniqueId());
+
+            if (!myPlayer2.isInPVPArena()) {
+                event.setCancelled(true);
                 return;
             }
 
-            myPlayer.setDeaths();
-
-            Entity killer = victim.getKiller();
-
-            if (killer instanceof Player) {
-                MyPlayer myPlayer2 = playersHash.get(killer.getUniqueId());
-
-                if (!myPlayer2.isInPVPArena()) {
-                    event.setCancelled(true);
-                    return;
-                }
-
-                if (myPlayer2 != null) myPlayer2.setKills();
-            }
+            if (myPlayer2 != null) myPlayer2.setKills();
         }
 
-        if (specialEffects) {
+        if (myPlayer.getPVPArena().specialEffects) {
             mybukkit.runTaskLater(victim, null, null, () -> {
                 victim.getWorld().strikeLightningEffect(victim.getLocation());
                 victim.getWorld().spawnParticle(Particle.GLOW, victim.getLocation(), 10, 0.0, 0.0, 1);
             }, 1);
         }
 
-        if (fastRespawn) fastSpawn(victim);
+        if (myPlayer.getPVPArena().fastRespawn) fastSpawn(victim);
     }
 
 
     @EventHandler(ignoreCancelled = true)
     public void onPlayerConsume(PlayerItemConsumeEvent event) {
 
-        if (myArenas.size() == 0) {
-            String world = event.getPlayer().getWorld().getName();
-            if (!workingWorld.equals("") && !world.equals(workingWorld)) return;
-        } else {
-            MyPlayer myPlayer = playersHash.get(event.getPlayer().getUniqueId());
+        if (myArenas.size() == 0) return;
 
-            if (myPlayer == null) return;
+        MyPlayer myPlayer = playersHash.get(event.getPlayer().getUniqueId());
 
-            //for 1.8 only
-            if (!myPlayer.isInPVPArena() || myPlayer.isNewPVPArena()) {
-                return;
-            }
+        if (!isInArenaWorld(event.getPlayer().getLocation())) return;
+
+        if (myPlayer == null) return;
+
+        //for 1.8 only
+        if (!myPlayer.isInPVPArena() || myPlayer.isNewPVPArena()) {
+            return;
         }
 
         if (event.getItem().getType() == Material.CHORUS_FRUIT || event.getItem().getType() == Material.SUSPICIOUS_STEW || event.getItem().getType() == Material.BEETROOT_SOUP) {
@@ -475,6 +451,8 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onRodHit(ProjectileHitEvent event) {
 
+        if (myArenas.size() == 0) return;
+
         if (event.getEntityType() == EntityType.FISHING_BOBBER) {
             Entity hookEntity = event.getEntity();
             ProjectileSource fisher = ((FishHook) hookEntity).getShooter();
@@ -482,19 +460,15 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
             if (fisher instanceof Player) {
                 Player player = (Player) fisher;
 
-                if (myArenas.size() == 0) {
-                    String world = hookEntity.getWorld().getName();
-                    if (!workingWorld.equals("") && !world.equals(workingWorld)) return;
+                if (!isInArenaWorld(player.getLocation())) return;
 
-                } else {
-                    MyPlayer myPlayer = playersHash.get(player.getUniqueId());
+                MyPlayer myPlayer = playersHash.get(player.getUniqueId());
 
-                    if (myPlayer == null) return;
+                if (myPlayer == null) return;
 
-                    //for 1.8
-                    if (!myPlayer.isInPVPArena() || myPlayer.isNewPVPArena()) {
-                        return;
-                    }
+                //for 1.8
+                if (!myPlayer.isInPVPArena() || myPlayer.isNewPVPArena()) {
+                    return;
                 }
 
                 Entity defender = event.getHitEntity();
@@ -510,10 +484,12 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onPlayerMoveEvent(@NotNull PlayerMoveEvent event) {
 
-        //not Arenas mode
         if (myArenas.size() == 0) return;
 
         Player player = event.getPlayer();
+
+        if (!isInArenaWorld(player.getLocation())) return;
+
         MyPlayer myPlayer = playersHash.get(player.getUniqueId());
 
         if (myPlayer == null || !myPlayer.isPlayingPVP() || !player.getGameMode().equals(GameMode.SURVIVAL)) {
@@ -531,7 +507,7 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
 
             if (newArena) {
                 //  player.sendMessage("In Arena with oldPVP: " + (!arena.isNewPvpMode() ? ChatColor.GREEN : ChatColor.RED) + !arena.isNewPvpMode());
-                preparePlayer(player, arena.isNewPvpMode());
+                preparePlayer(player, arena);
             }
         }
     }
@@ -540,15 +516,14 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onEntitySpawnEvent(@NotNull EntitySpawnEvent event) {
 
-        if (!controlEntitiesInArena) return;
-
         if (myArenas.size() == 0) return;
 
         Entity ent = event.getEntity();
 
         if (ent instanceof LivingEntity) {
             ArenaConfig arena = isInArena(ent.getLocation());
-            if (arena != null) event.setCancelled(true);
+
+            if (arena != null && arena.controlEntitiesInArena) event.setCancelled(true);
         }
 
     }
@@ -557,24 +532,26 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onProcessBlockBreakEvent(BlockBreakEvent e) {
 
-        if (!protectArena) return;
-
         Player player = e.getPlayer();
+
+        if (!isInArenaWorld(player.getLocation())) return;
+
         ArenaConfig arena = isInArena(player.getLocation());
 
-        if (arena != null) e.setCancelled(true);
+        if (arena != null && arena.protectArena) e.setCancelled(true);
     }
 
 
     @EventHandler(ignoreCancelled = true)
     public void onBlockPlaceEvent(BlockPlaceEvent e) {
 
-        if (!protectArena) return;
-
         Player player = e.getPlayer();
+
+        if (!isInArenaWorld(player.getLocation())) return;
+
         ArenaConfig arena = isInArena(player.getLocation());
 
-        if (arena != null) e.setCancelled(true);
+        if (arena != null && arena.protectArena) e.setCancelled(true);
     }
 
 
@@ -725,13 +702,32 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
     }
 
 
+    private boolean isInArenaWorld(Location loc) {
+
+        ArenaConfig arena;
+        World world =loc.getWorld();
+
+        for (int k = 0; k < myArenas.size(); k++) {
+            arena = myArenas.get(k);
+
+            if (arena.getWord().equals(world)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+
     private void fastSpawn(Player player) {
 
         mybukkit.runTaskLater(player, null, null, () -> {
 
             if (!player.isOnline()) return;
 
-            if (specialEffects) player.getWorld().strikeLightningEffect(player.getRespawnLocation());
+            ArenaConfig arena = isInArena(player.getLocation());
+
+            if (arena != null && arena.specialEffects) player.getWorld().strikeLightningEffect(player.getRespawnLocation());
             player.spigot().respawn();
 
         }, 40L);
@@ -781,10 +777,10 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
     }
 
 
-    private void preparePlayer(Player player, boolean newPVP) {
+    private void preparePlayer(Player player, ArenaConfig arena) {
 
         //make sure they don't bring crap :)
-        if (normalizeHackedItems) {
+        if (arena.normalizeHackedItems) {
             for (int i = 0; i < player.getInventory().getSize(); i++) {
                 ItemStack item = player.getInventory().getItem(i);
                 if (item != null && item.getEnchantments() != null) {
@@ -801,7 +797,7 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
             }
         }
 
-        if (newPVP) return;
+        if (arena.isNewPvpMode()) return;
 
         //activation fast CPS
         String key;
@@ -835,7 +831,7 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
             player.getInventory().addItem(it);
         }
 
-        if (autoSetShield) {
+        if (arena.autoSetShield) {
             //if player already has a shield in inv, move it to off hand
             if (player.getInventory().contains(Material.SHIELD)) {
                 player.getInventory().remove(Material.SHIELD);
