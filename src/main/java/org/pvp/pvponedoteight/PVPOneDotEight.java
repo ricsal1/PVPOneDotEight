@@ -62,7 +62,11 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
     public void onEnable() {
 
         mybukkit = new MyBukkit(this);
+
+        //must be first
+        setupConfig();
         LoadSettings();
+
         getServer().getPluginManager().registerEvents(this, this);
 
         if (Utils.checkGreater("1.21.1", Bukkit.getServer().getBukkitVersion()) == -1) {
@@ -104,8 +108,6 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
 
     public void LoadSettings() {
         FileConfiguration config = getConfig();
-
-        setupConfig();
 
         try {
             workingWorld = config.getString("workingWorld", "");
@@ -201,21 +203,76 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
     }
 
 
+    @EventHandler
+    public void onPlayerCommandPreprocess(PlayerCommandPreprocessEvent event) {
+
+        Player player = event.getPlayer();
+
+        if (player == null) {
+            return;
+        }
+
+        World world = player.getWorld();
+
+        if (world == null) {
+            return;
+        }
+
+        String pluginCommandName = event.getMessage().toLowerCase().split(" ")[0];
+        String parametro = null;
+        String parametro2 = null;
+
+        if (event.getMessage().split(" ").length > 1) {
+            parametro = event.getMessage().split(" ")[1];
+        }
+
+        if (event.getMessage().split(" ").length > 2) {
+            parametro2 = event.getMessage().split(" ")[2];
+        }
+
+        if (pluginCommandName == null || !pluginCommandName.toLowerCase().equals("/pvponedoteight")) {
+            return;
+        }
+
+        if (parametro == null) {
+            player.sendMessage("Missing subcommand orders");
+            event.setCancelled(true);
+            return;
+        }
+
+        if (!player.hasPermission("pvponedoteight.admin")) {
+            player.sendMessage("You need permissions to execute this command.");
+            event.setCancelled(true);
+            return;
+        }
+
+        if (parametro.equalsIgnoreCase("reloadconfig")) {
+            reloadConfig();
+            LoadSettings();
+            player.sendMessage("Configs reloaded");
+            event.setCancelled(true);
+        } else {
+            player.sendMessage("Unknown command");
+            event.setCancelled(true);
+        }
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onPlayerJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         boolean newPVP = false;
 
+        MyPlayer myPlayer = playersHash.get(player.getUniqueId());
+
+        if (myPlayer == null) {
+            myPlayer = new MyPlayer();
+            playersHash.put(player.getUniqueId(), myPlayer);
+        }
+
         if (myArenas.size() == 0) {
             String world = player.getWorld().getName();
             if (!workingWorld.equals("") && !world.equals(workingWorld)) return;
         } else {
-            MyPlayer myPlayer = playersHash.get(player.getUniqueId());
-
-            if (myPlayer == null) {
-                myPlayer = new MyPlayer();
-                playersHash.put(player.getUniqueId(), myPlayer);
-            }
 
             ArenaConfig arena = isInArena(player.getLocation());
 
@@ -227,7 +284,6 @@ public final class PVPOneDotEight extends JavaPlugin implements Listener {
             }
         }
 
-        preparePlayer(player, newPVP);
     }
 
 
